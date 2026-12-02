@@ -30,7 +30,7 @@ No monitoring or scheduled PR-response checks were configured for this work.
   successful same-window retry against disposable localhost QEMU configured
   with `password-secret`. The temporary QEMU instances were stopped. The
   [issue update](https://github.com/pawelwiecaszek/macos-spice-client/issues/15#issuecomment-7359704399)
-  records the live evidence and predates the fork publication.
+  records the live evidence and links to the implementation commit.
 - The installed application stays at the November 29 checkpoint below. Future
   review should check the current replies on #5, #6 and #15 as well as #7 and
   the affected stack PRs, then revisit whether #15 needs a standalone upstream
