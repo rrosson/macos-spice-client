@@ -43,6 +43,7 @@ final class SessionController: RemoteDisplayViewDelegate {
     private(set) var agentConnected = false
     var displayNotice: String?
     private(set) var isAuthenticationFailure = false
+    private(set) var canEnterSpicePassword = false
     private(set) var endKind: EndKind = .failed
     /// This session is itself an attempt to reconnect a dropped one.
     let reconnect: ReconnectContext?
@@ -70,6 +71,7 @@ final class SessionController: RemoteDisplayViewDelegate {
     private var policy: ReconnectPolicy { recovery.policy }
     /// The original profile had no ticket, so it can simply be used again.
     @ObservationIgnored private let reusableProfile: Bool
+    @ObservationIgnored private let allowsSpicePasswordEntry: Bool
     @ObservationIgnored private var connectedAt: Date?
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
     @ObservationIgnored private var restoreTask: Task<Void, Never>?
@@ -78,6 +80,7 @@ final class SessionController: RemoteDisplayViewDelegate {
 
     init(profile: ConnectionProfile, settings: AppSettings = .shared, reconnect: ReconnectContext? = nil,
          origin: SessionOrigin? = nil, recovery: SessionRecoveryEnvironment = .live,
+         retryingSpicePassword: Bool = false,
          ravadaReconnect: @escaping @MainActor (RavadaSessionOrigin) async throws -> RavadaReconnectTicket = {
              try await MainWindowController.shared.reconnectProfile(for: $0)
          }) {
@@ -89,6 +92,8 @@ final class SessionController: RemoteDisplayViewDelegate {
         self.settings = settings
         self.reconnect = reconnect
         reusableProfile = profile.password == nil
+        allowsSpicePasswordEntry = resolvedOrigin == .manual && profile.proxy == nil
+            && (profile.password == nil || retryingSpicePassword)
         self.title = profile.displayTitle
         self.vmRef = resolvedOrigin.proxmoxReference
         let performance = SessionPerformanceController()
@@ -234,7 +239,8 @@ final class SessionController: RemoteDisplayViewDelegate {
 
     private func sessionEnded(_ failure: SessionFailure?) {
         performance.stop()
-        guard !reconnectCancelled else { return }
+        guard !isStopped, !reconnectCancelled else { return }
+        canEnterSpicePassword = allowsSpicePasswordEntry && failure?.isInitialSpicePasswordRejection == true
         isAuthenticationFailure = failure?.isAuthenticationFailure ?? false
         lastFailureMessage = failure?.message
         endKind = Self.kind(of: failure)
@@ -258,9 +264,20 @@ final class SessionController: RemoteDisplayViewDelegate {
             if wasConnected { announce(String(localized: "Connection to \(title) lost. Reconnecting.")) }
             scheduleReconnect(attempt: attempt, carry: currentCarryOver())
         } else {
-            phase = .ended(failure.message)
-            announce(String(localized: "Connection to \(title) ended. \(failure.message)"))
+            let message = canEnterSpicePassword
+                ? String(localized: "The server requires a valid SPICE password.")
+                : failure.message
+            phase = .ended(message)
+            announce(String(localized: "Connection to \(title) ended. \(message)"))
         }
+    }
+
+    func retryWithSpicePassword(_ password: String) {
+        guard !isStopped, canEnterSpicePassword, !password.isEmpty else { return }
+        canEnterSpicePassword = false
+        var next = profile
+        next.password = SecretTicket(password)
+        SessionWindowManager.shared.replace(self, with: next, context: nil, retryingSpicePassword: true)
     }
 
     private static func kind(of failure: SessionFailure?) -> EndKind {

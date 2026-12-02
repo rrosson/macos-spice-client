@@ -6,6 +6,8 @@ import SwiftUI
 /// The display area stays free of overlays once connected.
 struct SessionView: View {
     @Bindable var controller: SessionController
+    @State private var showingSpicePassword = false
+    @State private var spicePassword = ""
 
     var body: some View {
         ZStack {
@@ -33,6 +35,20 @@ struct SessionView: View {
             }
         }
         .frame(minWidth: 320, minHeight: 240)
+        .onChange(of: controller.canEnterSpicePassword) { _, canEnter in
+            if canEnter { showingSpicePassword = true }
+        }
+        .alert("Enter SPICE Password", isPresented: $showingSpicePassword) {
+            SecureField("SPICE password", text: $spicePassword)
+            Button("Connect") {
+                controller.retryWithSpicePassword(spicePassword)
+                spicePassword = ""
+            }
+            .disabled(spicePassword.isEmpty)
+            Button("Cancel", role: .cancel) { spicePassword = "" }
+        } message: {
+            Text("Enter the SPICE password for \(controller.title).")
+        }
         .alert("USB", isPresented: Binding(
             get: { controller.usb.errorMessage != nil },
             set: { if !$0 { controller.usb.errorMessage = nil } }
@@ -192,6 +208,9 @@ struct SessionView: View {
                     Button("Open Portal") { controller.openRavadaPortal() }
                 }
                 switch ended.primary {
+                case .enterPassword:
+                    Button("Enter Password…") { showingSpicePassword = true }
+                        .keyboardShortcut(.defaultAction)
                 case .startAndReconnect:
                     Button("Start & Reconnect") { controller.startAndReconnect() }
                         .keyboardShortcut(.defaultAction)
@@ -224,7 +243,7 @@ struct SessionView: View {
 /// Wording and the main action for a session that ended.
 @MainActor
 private struct EndedDescription {
-    enum Action { case startAndReconnect, reconnect, setUpProxmox, openFile, openPortal }
+    enum Action { case enterPassword, startAndReconnect, reconnect, setUpProxmox, openFile, openPortal }
 
     let symbol: String
     let title: LocalizedStringKey
@@ -246,7 +265,10 @@ private struct EndedDescription {
         case .failed:
             (symbol, title) = ("exclamationmark.triangle", "Can’t connect")
         }
-        if controller.endKind == .vmNotRunning, controller.canControlPower {
+        if controller.canEnterSpicePassword {
+            primary = .enterPassword
+            hint = nil
+        } else if controller.endKind == .vmNotRunning, controller.canControlPower {
             primary = .startAndReconnect
             hint = nil
         } else if controller.canReconnect {

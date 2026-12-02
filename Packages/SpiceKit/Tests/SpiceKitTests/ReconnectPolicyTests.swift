@@ -27,6 +27,24 @@ struct ReconnectPolicyTests {
         #expect(!policy.shouldReconnect(after: drop, wasConnected: false, reconnecting: false))
     }
 
+    @Test(arguments: [TransportError.authenticationFailed(.permissionDenied),
+                      .linkRejected(.permissionDenied), .proxyRefused(status: 403)])
+    func initialPasswordRejectionIsDistinctFromOtherDenials(error: TransportError) async throws {
+        var profile = ConnectionProfile(host: "localhost")
+        profile.port = 5900
+        let session = SpiceSession(profile: profile, connector: RejectingConnector(error: error),
+                                   encryptor: SecurityTicketEncryptor())
+        var events = session.events.makeAsyncIterator()
+        await session.connect()
+        #expect(await events.next() == .state(.connecting))
+        guard case .state(.disconnected(let failure)) = await events.next() else {
+            Issue.record("Expected the initial connection to end")
+            return
+        }
+        #expect(try #require(failure).isInitialSpicePasswordRejection
+                == (error == .authenticationFailed(.permissionDenied)))
+    }
+
     @Test func serverEndedSessionsStayClosed() {
         let closed = SessionFailure(TransportError.closed)
         #expect(!policy.shouldReconnect(after: closed, wasConnected: true, reconnecting: false))
@@ -45,5 +63,13 @@ struct ReconnectPolicyTests {
         #expect(policy.delay(beforeAttempt: 4) == .seconds(8))
         #expect(policy.delay(beforeAttempt: 8) == .seconds(30))
         #expect(policy.delay(beforeAttempt: 9) == nil)
+    }
+}
+
+private struct RejectingConnector: StreamConnector {
+    let error: TransportError
+
+    func connect(to endpoint: SpiceEndpoint, route: SpiceEndpoint.Route) async throws -> any SpiceByteStream {
+        throw error
     }
 }

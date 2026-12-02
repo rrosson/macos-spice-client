@@ -38,6 +38,8 @@ public struct SessionFailure: Error, Sendable, Equatable, LocalizedError {
     /// `true` when re-downloading the `.vv` file is the likely fix.
     public var isAuthenticationFailure: Bool
     public var recovery: Recovery
+    /// The remote server rejected SPICE authentication during the initial main-channel link.
+    public internal(set) var isInitialSpicePasswordRejection = false
 
     public init(message: String, isAuthenticationFailure: Bool = false, recovery: Recovery = .none) {
         self.message = message
@@ -277,7 +279,12 @@ public actor SpiceSession {
                 for await input in inputQueue { await self?.forward(input) }
             })
         } catch {
-            fail(error)
+            guard state == .connecting else { return }
+            var failure = SessionFailure(error)
+            if case .authenticationFailed(.permissionDenied) = error as? TransportError {
+                failure.isInitialSpicePasswordRejection = true
+            }
+            await teardown(reason: failure)
         }
     }
 

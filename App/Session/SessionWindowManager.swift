@@ -165,13 +165,15 @@ final class SessionWindowManager: NSObject, NSWindowDelegate {
 
     /// Puts a new session for the same VM into an existing window (reconnect, M8); the
     /// window keeps its place, size and full-screen state.
-    func replace(_ old: SessionController, with profile: ConnectionProfile, context: ReconnectContext) {
+    func replace(_ old: SessionController, with profile: ConnectionProfile, context: ReconnectContext?,
+                 retryingSpicePassword: Bool = false) {
         guard let entry = windows[old.id] else { return }
         let window = entry.window
         old.stop()
         windows.removeValue(forKey: old.id)
         let controller = SessionController(profile: profile, settings: old.sessionSettings, reconnect: context,
-                                           origin: old.origin, recovery: old.recovery, ravadaReconnect: old.ravadaReconnect)
+                                           origin: old.origin, recovery: old.recovery,
+                                           retryingSpicePassword: retryingSpicePassword, ravadaReconnect: old.ravadaReconnect)
         let hosting = NSHostingController(rootView: SessionView(controller: controller))
         hosting.sceneBridgingOptions = [.toolbars, .title]
         let frame = window.frame
