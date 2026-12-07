@@ -24,7 +24,8 @@ Metal, and the app runs fully sandboxed.
   start, shut down, reboot, pause or stop them, without downloading a file.
 - **Power menu** in every Proxmox session window.
 - **Ravada portal**: sign in and choose a machine in an embedded browser; SPICE
-  connection files open directly in the native viewer. Proxmox remains available separately.
+  connection files open directly in the native viewer. **My Desktops** also provides
+  a native catalog and permission-aware desktop actions.
 - **Download helper**: optionally watch a chosen browser download folder and open new
   `.vv` files automatically while the app runs.
 - **Automatic reconnect** after network drops or sleep, in the same window — shared
@@ -33,7 +34,7 @@ Metal, and the app runs fully sandboxed.
 **Display**
 - Metal rendering with Retina support; the guest resolution follows the window size.
 - Hardware video decoding (H.264 and H.265 via VideoToolbox) when the server streams video.
-- All SPICE image formats: QUIC, LZ, GLZ, LZ4, JPEG and MJPEG.
+- Raw bitmaps, QUIC, LZ, GLZ, ZLIB-GLZ, LZ4 and JPEG images, plus MJPEG video.
 - Multiple monitors (up to four), each in its own window, with full-screen support.
 
 **Input**
@@ -123,6 +124,14 @@ the token itself, not only to its user.
 
 ## Using it with Ravada
 
+[Ravada VDI](https://ravada.upc.edu/) is the open-source desktop broker behind the
+portal and My Desktops workflows. See its [official documentation](https://ravada.readthedocs.io/en/latest/)
+and [GitHub project](https://github.com/UPC/ravada), including its
+[release notes](https://github.com/UPC/ravada/releases).
+The live-tested compatibility baseline is Ravada 2.4.6 on KVM with LDAP/FreeIPA.
+See the [Ravada release and compatibility checklist](docs/RAVADA_COMPATIBILITY.md)
+for newer releases and validation status.
+
 **My Ravada Desktops…** opens the native catalog. On first use, sign in through the
 portal, then choose **My Desktops**. Search desktops, mark machine favorites and
 Connect to an authorized clone or standalone machine. Favorites are scoped to the saved
@@ -136,8 +145,8 @@ ambiguous outcome. Cancel stops the client; a submitted server Start may continu
 Leaving, closing, minimizing or hiding the page/app cancels pending work. Unhiding
 refreshes the catalog and never replays Start. Catalog refresh is manual otherwise.
 
-Templates needing cloning, locked/unknown states, hibernated machines and accounts
-without permitted display discovery use **Open in Portal**. Advertised TLS is preferred;
+Templates needing cloning, locked or unknown states, and accounts without permitted
+display discovery use **Open in Portal**. Advertised TLS is preferred;
 incomplete TLS metadata never falls back to plain SPICE. If only plain SPICE is
 advertised, the existing unencrypted-connection confirmation still applies.
 
@@ -179,15 +188,21 @@ resolution, the Command key, clipboard sharing, and audio playback. Overrides ap
 to new VDI sessions and are retained on reconnect; they do not change General settings.
 
 **Clear Portal Login** removes that profile’s saved browser data. Certificates must be trusted by macOS; downloading a
-connection file never changes portal certificate trust. Standalone Ravada power controls and
-automatic ticket renewal are not provided; reopen the portal for a fresh connection.
+connection file never changes portal certificate trust.
+
+In **My Desktops › Actions**, supported desktops offer **Shut Down**, **Reboot**,
+**Hibernate**, and **Resume** according to their state, backend, and your permissions.
+Save important work before using a power action. For a recognized Ravada session,
+**Reconnect** can fetch a fresh ticket in the same window. Reconnect only attaches to
+a ready desktop. Use My Desktops or the portal to start or resume it first if needed.
+If your portal login expired, sign in again before reconnecting.
 
 **Diagnostics › Check Desktop Access** performs one authenticated user-catalog read
 using the current portal browser login. It shows an access result and entry count;
 continue using the portal to launch a desktop. The check follows no redirects, exports
 no cookies and stops on navigation, Stop or leaving the portal. Ravada 2.4.6 may enqueue
 its normal desktop-preview refresh while serving this catalog; the client does not
-fetch those images or issue start/stop/clone actions. Fresh-ticket reconnect remains a later feature.
+fetch those images or issue start/stop/clone actions during this check.
 
 The portal workflow was informed by [spice-mac](https://github.com/BeriBeli/spice-mac).
 This app continues to use its own Swift SPICE implementation and Metal renderer.
@@ -202,6 +217,18 @@ ignored. Existing warnings for unencrypted connections still apply.
 The helper runs while the app is running, including after all windows close. It stops
 when you quit or turn it off. Folder access lasts for the current app session, so choose
 the folder again after restarting. No login item or background service is installed.
+
+## Connection troubleshooting
+
+- If macOS denies a SPICE connection access to the local network, enable the app in
+  **System Settings › Privacy & Security › Local Network**, then reconnect. If you
+  opened a downloaded Proxmox connection file, download a fresh one.
+- For a bare Linux text console, use SSH for clipboard paste when it is available.
+  SPICE clipboard sharing requires a supported guest clipboard, and the client
+  currently sends ordinary key events to the text console as you type.
+- If clicking in the console captures the pointer, press **Control–Option–R** or
+  the release shortcut in the connection file. **Session › Release Cursor** also
+  releases captured input.
 
 ## License
 

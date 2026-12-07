@@ -73,6 +73,9 @@ but newer capability/stream/composite semantics need pinned protocol/schema evid
 
 ## Ravada 2.4.6 coverage
 
+See the [Ravada compatibility checklist](RAVADA_COMPATIBILITY.md) for release
+tracking and validation status for newer versions.
+
 Verified source baseline: tag v2.4.6, commit
 `9e1dd6b5a99e34975aba9c8b8a0d41924b3367b9`. Deployment confirmation covers Ravada
 2.4.6 with LDAP/FreeIPA authentication; it does not establish every server setting or role.
