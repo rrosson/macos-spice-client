@@ -59,7 +59,7 @@ public struct SessionFailure: Error, Sendable, Equatable, LocalizedError {
                 self.init(message: transport.localizedDescription, isAuthenticationFailure: true, recovery: .manual)
             case .timedOut, .connectionFailed:
                 self.init(message: transport.localizedDescription, recovery: .automatic)
-            case .closed, .proxyRefused:
+            case .closed, .proxyRefused, .localNetworkDenied:
                 self.init(message: transport.localizedDescription, recovery: .manual)
             default:
                 self.init(message: transport.localizedDescription)

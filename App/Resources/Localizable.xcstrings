@@ -1,0 +1,10 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Allow this app in System Settings → Privacy & Security → Local Network, then reconnect. If you used a downloaded connection file, open a fresh one.": {
+      "comment": "SPICE connection recovery after macOS reports that Local Network access is denied.",
+      "extractionState": "manual"
+    }
+  },
+  "version": "1.0"
+}

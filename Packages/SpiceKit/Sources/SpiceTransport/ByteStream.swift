@@ -15,6 +15,7 @@ public protocol SpiceByteStream: Sendable {
 /// Errors from connecting, linking and authenticating a channel.
 public enum TransportError: Error, Equatable, Sendable, LocalizedError {
     case connectionFailed(String)
+    case localNetworkDenied
     case closed
     case timedOut
     case tlsVerificationFailed(String)
@@ -38,6 +39,8 @@ public enum TransportError: Error, Equatable, Sendable, LocalizedError {
         switch self {
         case .connectionFailed(let reason):
             "Could not connect to the server (\(reason))."
+        case .localNetworkDenied:
+            String(localized: "Allow this app in System Settings → Privacy & Security → Local Network, then reconnect. If you used a downloaded connection file, open a fresh one.", bundle: .main)
         case .closed:
             "The server closed the connection."
         case .timedOut:

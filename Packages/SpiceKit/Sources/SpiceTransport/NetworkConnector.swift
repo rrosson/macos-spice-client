@@ -284,7 +284,8 @@ actor NWByteStream: SpiceByteStream {
                         case .failed(let error):
                             if gate.claim() { continuation.resume(throwing: Self.map(error)) }
                         case .waiting(let error):
-                            // Refused / unreachable: report instead of waiting forever.
+                            // Give the macOS permission prompt the existing connection timeout.
+                            if connection.currentPath?.unsatisfiedReason == .localNetworkDenied { return }
                             if gate.claim() { continuation.resume(throwing: Self.map(error)) }
                         case .cancelled:
                             if gate.claim() { continuation.resume(throwing: TransportError.closed) }
@@ -297,6 +298,9 @@ actor NWByteStream: SpiceByteStream {
             }
             group.addTask {
                 try await Task.sleep(for: timeout)
+                if connection.currentPath?.unsatisfiedReason == .localNetworkDenied {
+                    throw TransportError.localNetworkDenied
+                }
                 throw TransportError.timedOut
             }
             do {

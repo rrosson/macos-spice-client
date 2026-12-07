@@ -10,6 +10,7 @@ struct ReconnectPolicyTests {
         #expect(SessionFailure(TransportError.connectionFailed("reset")).recovery == .automatic)
         #expect(SessionFailure(ChannelError.migrationUnsupported).recovery == .automatic)
         #expect(SessionFailure(TransportError.closed).recovery == .manual)
+        #expect(SessionFailure(TransportError.localNetworkDenied).recovery == .manual)
         #expect(SessionFailure(ChannelError.serverDisconnected(reason: 0)).recovery == .manual)
         #expect(SessionFailure(TransportError.proxyRefused(status: 502)).recovery == .manual)
         let expired = SessionFailure(TransportError.proxyRefused(status: 403))

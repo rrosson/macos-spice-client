@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Connect to Proxmox, Ravada, and other SPICE servers on your local network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Your microphone is sent to the virtual machine only while you have turned it on for that session.</string>
 	<key>CFBundleDocumentTypes</key>

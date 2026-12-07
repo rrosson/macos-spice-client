@@ -1,0 +1,16 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to Proxmox, Ravada, and other SPICE servers on your local network."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
